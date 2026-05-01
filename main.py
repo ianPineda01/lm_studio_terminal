@@ -1,7 +1,7 @@
 from textual.app import App, ComposeResult
 from textual.widgets import Footer, Header, Static
 
-class LMStudioTerminalApp(App):
+class LMStudioTerminalApp(App[None]):
     BINDINGS = [('q', 'quit', 'Quit')]
 
     def compose(self) -> ComposeResult:
