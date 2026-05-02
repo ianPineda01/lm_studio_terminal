@@ -1,16 +1,24 @@
 import tomllib
 import tomli_w
+import darkdetect
 from dataclasses import dataclass
 from pathlib import Path
 
 from textual.app import App, ComposeResult
-from textual.widgets import Footer, Header, Static, Button, Input, Label
+from textual.widgets import Footer, Header, Static, Button, Input, Label, Select
 from textual.screen import Screen
 from textual.containers import Vertical
 
 from typing import cast
 
 SETTINGS_PATH = Path(__file__).parent / "settings.toml"
+
+THEME_OPTIONS: list[tuple[str, str]] = [
+    ("Dark", "dark"),
+    ("Light", "light"),
+    ("Auto", "auto"),
+]
+
 
 @dataclass
 class Settings:
@@ -20,7 +28,6 @@ class Settings:
 
     @classmethod
     def load(cls) -> "Settings":
-
         if not SETTINGS_PATH.exists():
             return cls()
 
@@ -30,14 +37,18 @@ class Settings:
         lm = data.get("lm_studio", {})
         ui = data.get("ui", {})
 
+        theme = ui.get("theme", "dark")
+        if theme not in ("dark", "light", "auto"):
+            theme = "dark"
+
         return cls(
-            host = lm.get("host", "localhost"),
-            port = int(lm.get("port", 1234)),
-            theme = ui.get("theme", "dark"),
+            host=lm.get("host", "localhost"),
+            port=int(lm.get("port", 1234)),
+            theme=theme,
         )
 
     def save(self) -> None:
-        data:dict[str, dict[str, str | int]] = {
+        data: dict[str, dict[str, str | int]] = {
             "lm_studio": {"host": self.host, "port": self.port},
             "ui": {"theme": self.theme},
         }
@@ -48,7 +59,7 @@ class Settings:
 class SettingsScreen(Screen[None]):
 
     def compose(self) -> ComposeResult:
-        settings = cast(LMStudioTerminalApp, self.app).settings # pyright: ignore[reportUnknownMemberType]
+        settings = cast(LMStudioTerminalApp, self.app).settings  # pyright: ignore[reportUnknownMemberType]
 
         yield Header()
 
@@ -58,7 +69,7 @@ class SettingsScreen(Screen[None]):
             yield Label("LM Studio Port")
             yield Input(value=str(settings.port), id="port")
             yield Label("Theme")
-            yield Input(value=settings.theme, id="theme")
+            yield Select(THEME_OPTIONS, value=settings.theme, id="theme")
             yield Button("Save", id="save", variant="success")
             yield Button("Return", id="return")
 
@@ -68,13 +79,17 @@ class SettingsScreen(Screen[None]):
         app = cast(LMStudioTerminalApp, self.app)  # pyright: ignore[reportUnknownMemberType]
 
         if event.button.id == "save":
+            theme_select = self.query_one("#theme", Select)
             app.settings.host = self.query_one("#host", Input).value
             app.settings.port = int(self.query_one("#port", Input).value or "1234")
-            app.settings.theme = self.query_one("#theme", Input).value
+            if isinstance(theme_select.value, str):
+                app.settings.theme = theme_select.value
             app.settings.save()
+            app.apply_theme()
 
         elif event.button.id == "return":
             app.pop_screen()
+
 
 class LMStudioTerminalApp(App[None]):
     BINDINGS = [('q', 'quit', 'Quit')]
@@ -83,15 +98,27 @@ class LMStudioTerminalApp(App[None]):
         super().__init__()
         self.settings = Settings.load()
 
+    def on_mount(self) -> None:
+        self.apply_theme()
+
+    def apply_theme(self) -> None:
+        theme = self.settings.theme
+        if theme == "auto":
+            dark = darkdetect.isDark() or False
+        else:
+            dark = theme == "dark"
+        self.theme = "textual-dark" if dark else "textual-light"
+
     def compose(self) -> ComposeResult:
         yield Header()
         yield Static('Hello Textual!')
-        yield Button('Settings', id = 'settings')
+        yield Button('Settings', id='settings')
         yield Footer()
-    
+
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == 'settings':
             self.push_screen(SettingsScreen())
+
 
 if __name__ == '__main__':
     app = LMStudioTerminalApp()
