@@ -5,9 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from textual.app import App, ComposeResult
-from textual.widgets import Footer, Header, Static, Button, Input, Label, Select
+from textual.widgets import Footer, Header, Button, Input, Label, Select
 from textual.screen import Screen
 from textual.containers import Vertical
+
+from Screens.ModelsScreen import ModelsScreen
 
 from typing import cast
 
@@ -111,12 +113,15 @@ class LMStudioTerminalApp(App[None]):
 
     def compose(self) -> ComposeResult:
         yield Header()
-        yield Static('Hello Textual!')
-        yield Button('Settings', id='settings')
+        with Vertical():
+            yield Button("Models", id="models", variant="primary")
+            yield Button("Settings", id="settings")
         yield Footer()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == 'settings':
+        if event.button.id == "models":
+            self.push_screen(ModelsScreen())
+        elif event.button.id == "settings":
             self.push_screen(SettingsScreen())
 
 
