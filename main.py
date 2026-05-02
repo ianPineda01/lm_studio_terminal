@@ -1,6 +1,6 @@
 import tomllib
 import tomli_w
-import darkdetect
+import darkdetect # pyright: ignore[reportMissingTypeStubs]
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -79,7 +79,7 @@ class SettingsScreen(Screen[None]):
         app = cast(LMStudioTerminalApp, self.app)  # pyright: ignore[reportUnknownMemberType]
 
         if event.button.id == "save":
-            theme_select = self.query_one("#theme", Select)
+            theme_select = cast(Select[str], self.query_one("#theme", Select))
             app.settings.host = self.query_one("#host", Input).value
             app.settings.port = int(self.query_one("#port", Input).value or "1234")
             if isinstance(theme_select.value, str):
